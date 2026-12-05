@@ -68,6 +68,17 @@ const FEATURED_GAMES = [
     accent: '#c96787',
     accentDeep: '#a64d6b',
   },
+  {
+    id: 'maze-game',
+    repo: 'Maze-game',
+    title: 'Little Steps Maze',
+    description: 'Plan arrow steps and guide Bunny, Dino, Astronaut, and Numberblock through world-themed mazes.',
+    url: 'https://davtse15-alt.github.io/Maze-game/',
+    image: 'assets/maze-game.jpg',
+    imageAlt: 'Colorful world-tour maze with Bunny, Dino, Astronaut, and Numberblock alongside arrow buttons and a green GO button',
+    accent: '#489199',
+    accentDeep: '#337279',
+  },
 ];
 
 const hub = document.getElementById('hub');
