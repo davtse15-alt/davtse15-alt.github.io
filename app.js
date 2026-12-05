@@ -480,9 +480,19 @@ function closeGame({ updateHash = false } = {}) {
   }
 }
 
+function focusGameFrame() {
+  try {
+    gameFrame.focus();
+    gameFrame.contentWindow?.focus();
+  } catch {
+    // Ignore cross-origin focus restrictions.
+  }
+}
+
 gameFrame.addEventListener('load', () => {
   if (activeGameId) {
     stageLoader.classList.add('is-hidden');
+    focusGameFrame();
   }
 });
 
@@ -505,12 +515,53 @@ if (exitFullscreenBtn) {
 document.addEventListener('fullscreenchange', syncNativeFullscreen);
 document.addEventListener('webkitfullscreenchange', syncNativeFullscreen);
 
+const FORWARDED_GAME_KEYS = new Set([
+  'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+  'Up', 'Down', 'Left', 'Right',
+  'UIKeyInputUpArrow', 'UIKeyInputDownArrow', 'UIKeyInputLeftArrow', 'UIKeyInputRightArrow',
+  'w', 'W', 'a', 'A', 's', 'S', 'd', 'D',
+  'Enter', ' ', 'Spacebar', 'Backspace',
+]);
+
 window.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && activeGameId) {
+  if (!activeGameId) return;
+
+  if (event.key === 'Escape') {
     if (isStageFullscreen) {
       exitStageFullscreen();
     } else {
       closeGame({ updateHash: true });
+    }
+    return;
+  }
+
+  // Forward arrow/gameplay keys into the active game iframe (fixes iPad Magic Keyboard focus)
+  if (
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    (FORWARDED_GAME_KEYS.has(event.key) ||
+      FORWARDED_GAME_KEYS.has(event.code) ||
+      [37, 38, 39, 40, 13, 32, 8].includes(event.keyCode))
+  ) {
+    event.preventDefault();
+    focusGameFrame();
+    try {
+      gameFrame.contentWindow?.postMessage(
+        {
+          type: 'playroom-keydown',
+          key: event.key,
+          code: event.code,
+          keyCode: event.keyCode,
+          repeat: event.repeat,
+          metaKey: event.metaKey,
+          ctrlKey: event.ctrlKey,
+          altKey: event.altKey,
+        },
+        window.location.origin,
+      );
+    } catch {
+      // Ignore postMessage errors if iframe is unloaded.
     }
   }
 });
